@@ -62,16 +62,4 @@ DATABASE_URL=
 JWT_SECRET=
 GEOFENCE_RADIUS_METERS=100
 
-## Demo Access
 
-User accounts are currently created by an administrator rather than via public self-signup. To try the live demo, [request a demo login](mailto:your-email@example.com) or see the screenshots below.
-
-## Roadmap
-
-- Selfie/photo verification at check-in
-- Mobile app companion for caregivers
-- Configurable fraud-detection thresholds
-
-## License
-
-MIT
