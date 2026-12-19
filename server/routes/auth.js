@@ -1,10 +1,10 @@
 const express = require('express')
 const router = express.Router()
 const { register, login, getMe } = require('../controllers/authController')
-const { verifyToken } = require('../middleware/auth')
+const { verifyToken, adminOnly } = require('../middleware/auth')
 
-// Public routes — no token needed
-router.post('/register', register)
+// Login is public; account creation is restricted to authenticated admins.
+router.post('/register', verifyToken, adminOnly, register)
 router.post('/login', login)
 
 // Protected route — token required

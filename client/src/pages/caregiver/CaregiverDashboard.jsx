@@ -7,12 +7,14 @@ import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
 import Button from '../../components/ui/Button'
+import InlineError from '../../components/ui/InlineError'
 
 export default function CaregiverDashboard() {
   const { user } = useAuth()
   const navigate              = useNavigate()
   const [visits,  setVisits]  = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   useEffect(() => {
     let cancelled = false
 
@@ -28,8 +30,10 @@ export default function CaregiverDashboard() {
               : []
 
         if (!cancelled) setVisits(schedules)
+        if (!cancelled) setLoadError('')
       } catch (err) {
         console.error('Failed to load visits:', err)
+        if (!cancelled) setLoadError(err.response?.data?.message || 'Could not load your visits. Check the API connection and try again.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -59,6 +63,8 @@ export default function CaregiverDashboard() {
         <h1 className="text-2xl font-bold text-white">Good day, {user.name?.split(' ')[0]} 👋</h1>
         <p className="text-gray-400 text-sm mt-1">Here are your assigned visits</p>
       </div>
+
+      {loadError && <InlineError message={loadError} onRetry={() => { setLoading(true); window.location.reload() }} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[

@@ -5,7 +5,7 @@ const jwt = require('jsonwebtoken')
 // ─── REGISTER ───────────────────────────────────────────────────────────────
 const register = async (req, res) => {
   try {
-    const { full_name, email, phone, password, role } = req.body
+    const { full_name, email, phone, password } = req.body
 
     if (!email || !password || !full_name) {
       return res.status(400).json({ message: 'Please provide full_name, email and password' })
@@ -22,7 +22,7 @@ const register = async (req, res) => {
       `INSERT INTO users (full_name, email, phone, password_hash, role, is_active)
        VALUES ($1, $2, $3, $4, $5, true)
        RETURNING user_id, full_name, email, phone, role, is_active`,
-      [full_name, email, phone || null, password_hash, role || 'caregiver']
+      [full_name, email, phone || null, password_hash, 'caregiver']
     )
 
     const user = result.rows[0]
@@ -38,9 +38,6 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body
 
-    console.log('📧 Login attempt:', email)
-    console.log('🔑 Password received:', password)
-
     if (!email || !password) {
       return res.status(400).json({ message: 'Please provide email and password' })
     }
@@ -50,24 +47,17 @@ const login = async (req, res) => {
       [email]
     )
 
-    console.log('👤 User found:', result.rows.length > 0 ? 'YES' : 'NO')
-
     if (result.rows.length === 0) {
       return res.status(401).json({ message: 'Invalid credentials' })
     }
 
     const user = result.rows[0]
 
-    console.log('✅ is_active:', user.is_active)
-    console.log('🔒 password_hash in DB:', user.password_hash)
-
     if (!user.is_active) {
       return res.status(401).json({ message: 'Account is deactivated.' })
     }
 
     const passwordMatch = await bcrypt.compare(password, user.password_hash)
-    console.log('🔓 Password match:', passwordMatch)
-
     if (!passwordMatch) {
       return res.status(401).json({ message: 'Invalid credentials' })
     }

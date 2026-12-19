@@ -41,6 +41,9 @@ const checkIn = async (req, res) => {
     if (isNaN(parsedLat) || isNaN(parsedLng)) {
       return res.status(400).json({ message: 'Invalid GPS coordinates' })
     }
+    if (parsedLat < -90 || parsedLat > 90 || parsedLng < -180 || parsedLng > 180) {
+      return res.status(400).json({ message: 'GPS coordinates are outside valid ranges' })
+    }
 
     // 2. Get the visit record and its linked schedule and client
     const visitResult = await pool.query(
@@ -70,7 +73,7 @@ const checkIn = async (req, res) => {
     const resolvedVisitId = visit.visit_id
 
     // 3. Security: make sure this caregiver owns this visit
-    if (visit.caregiver_id !== caregiverId) {
+    if (String(visit.caregiver_id) !== String(caregiverId)) {
       return res.status(403).json({ message: 'This visit is not assigned to you' })
     }
 
@@ -88,7 +91,7 @@ const checkIn = async (req, res) => {
       longitude: parseFloat(visit.client_lng)
     }
 
-    const geofenceResult = validateGeofence(caregiverCoords, clientCoords, 100)
+    const geofenceResult = validateGeofence(caregiverCoords, clientCoords, Number(process.env.GEOFENCE_RADIUS_METERS || 100))
     const suspiciousGPS = isSuspiciousGPS(accuracy)
     const isDuplicate = await checkDuplicateCheckin(pool, caregiverId)
 
@@ -162,10 +165,12 @@ const checkIn = async (req, res) => {
         status = 'in_progress',
         check_in_time = NOW(),
         check_in_latitude = $1,
-        check_in_longitude = $2
-       WHERE visit_id = $3
+        check_in_longitude = $2,
+        check_in_distance_m = $3,
+        check_in_device_info = $4
+       WHERE visit_id = $5
        RETURNING *`,
-      [parsedLat, parsedLng, resolvedVisitId]
+      [parsedLat, parsedLng, geofenceResult.distance, device_info || null, resolvedVisitId]
     )
 
     // 9. Audit log
@@ -242,6 +247,9 @@ const checkOut = async (req, res) => {
     if (isNaN(parsedLat) || isNaN(parsedLng)) {
       return res.status(400).json({ message: 'Invalid GPS coordinates' })
     }
+    if (parsedLat < -90 || parsedLat > 90 || parsedLng < -180 || parsedLng > 180) {
+      return res.status(400).json({ message: 'GPS coordinates are outside valid ranges' })
+    }
 
     // 1. Get the visit with all needed data
     const visitResult = await pool.query(
@@ -267,7 +275,7 @@ const checkOut = async (req, res) => {
     const resolvedVisitId = visit.visit_id
 
     // 2. Security checks
-    if (visit.caregiver_id !== caregiverId) {
+    if (String(visit.caregiver_id) !== String(caregiverId)) {
       return res.status(403).json({ message: 'This visit is not assigned to you' })
     }
 
@@ -284,7 +292,7 @@ const checkOut = async (req, res) => {
       longitude: parseFloat(visit.client_lng)
     }
 
-    const geofenceResult = validateGeofence(caregiverCoords, clientCoords, 100)
+    const geofenceResult = validateGeofence(caregiverCoords, clientCoords, Number(process.env.GEOFENCE_RADIUS_METERS || 100))
 
     // 4. Calculate visit duration
     const durationMinutes = calculateDuration(visit.check_in_time, new Date())
@@ -346,10 +354,16 @@ const checkOut = async (req, res) => {
         check_out_time = NOW(),
         check_out_latitude = $2,
         check_out_longitude = $3,
-        notes = $4
-       WHERE visit_id = $5
+        notes = $4,
+        check_out_device_info = $5,
+        check_out_distance_m = $6,
+        evv_status = $7,
+        evv_notes = $8
+       WHERE visit_id = $9
        RETURNING *`,
-      [evvStatus, parsedLat, parsedLng, notes || null, resolvedVisitId]
+      [evvStatus, parsedLat, parsedLng, notes || null, device_info || null, geofenceResult.distance,
+       evvStatus === 'completed' ? (alerts.length ? 'warning' : 'approved') : 'rejected', alerts.map((alert) => alert.message).join('; ') || null,
+       resolvedVisitId]
     )
 
     // 10. Update the linked schedule as completed
@@ -377,11 +391,10 @@ const checkOut = async (req, res) => {
     )
 
     const v = updatedVisit.rows[0]
-    // Map backend EVV/status codes to frontend-friendly labels
-    const evvLabelMap = {
-      completed: 'approved',
-      fraud_suspected: 'rejected'
-    }
+    // Keep the visit lifecycle status separate from the EVV outcome label.
+    const evvLabel = evvStatus === 'completed'
+      ? (alerts.length ? 'warning' : 'approved')
+      : 'rejected'
     const uiStatusMap = {
       pending: 'pending',
       in_progress: 'active',
@@ -395,9 +408,10 @@ const checkOut = async (req, res) => {
         ...v,
         id: v.visit_id,
         ui_status: uiStatusMap[v.status] || v.status,
-        evv_status_label: evvLabelMap[evvStatus] || evvStatus
+        evv_status_label: evvLabel
       },
-      evv_status: evvStatus,
+      evv_status: evvLabel,
+      evv_status_code: evvStatus,
       duration_minutes: durationMinutes,
       alerts_generated: alerts.length,
       ...(alerts.length > 0 && { alerts_summary: alerts.map(a => a.message) })
@@ -421,8 +435,11 @@ const getVisitById = async (req, res) => {
         u.email AS caregiver_email,
         c.first_name || ' ' || c.last_name AS client_name,
         c.address AS client_address,
+        c.latitude AS client_latitude,
+        c.longitude AS client_longitude,
         s.scheduled_start,
-        s.scheduled_end
+        s.scheduled_end,
+        ROUND(EXTRACT(EPOCH FROM (v.check_out_time - v.check_in_time)) / 60)::int AS duration_mins
        FROM visits v
        JOIN users u ON v.caregiver_id = u.user_id
        JOIN clients c ON v.client_id = c.client_id
@@ -435,8 +452,13 @@ const getVisitById = async (req, res) => {
       return res.status(404).json({ message: 'Visit not found' })
     }
 
+    const visit = result.rows[0]
+    if (req.user.role !== 'admin' && String(visit.caregiver_id) !== String(req.user.userId)) {
+      return res.status(403).json({ message: 'This visit is not assigned to you' })
+    }
+
     // Get GPS logs for this visit
-    const resolvedVisitId = result.rows[0].visit_id
+    const resolvedVisitId = visit.visit_id
 
     const gpsLogs = await pool.query(
       `SELECT * FROM gps_logs WHERE visit_id = $1 ORDER BY captured_at ASC`,
@@ -450,7 +472,7 @@ const getVisitById = async (req, res) => {
     )
 
     res.json({
-      visit: result.rows[0],
+      visit,
       gps_logs: gpsLogs.rows,
       alerts: alerts.rows
     })

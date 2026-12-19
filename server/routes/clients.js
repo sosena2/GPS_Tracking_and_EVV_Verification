@@ -16,8 +16,8 @@ const { verifyToken, adminOnly } = require('../middleware/auth')
 router.post('/', verifyToken, adminOnly, createClient)
 
 // Both admin and caregiver can view clients
-router.get('/', verifyToken, getAllClients)
-router.get('/:id', verifyToken, getClientById)
+router.get('/', verifyToken, adminOnly, getAllClients)
+router.get('/:id', verifyToken, adminOnly, getClientById)
 
 // Admin only — update and deactivate
 router.put('/:id', verifyToken, adminOnly, updateClient)

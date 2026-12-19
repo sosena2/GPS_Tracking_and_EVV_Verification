@@ -8,6 +8,10 @@ const getAllAlerts = async (req, res) => {
     let query = `
       SELECT
         a.*,
+        a.alert_id AS id,
+        a.alert_type AS type,
+        a.description AS message,
+        a.is_resolved AS resolved,
         v.check_in_time,
         v.check_out_time,
         u.full_name AS caregiver_name,

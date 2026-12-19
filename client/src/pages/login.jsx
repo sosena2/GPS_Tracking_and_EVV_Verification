@@ -67,6 +67,10 @@ export default function Login() {
               Sign In
             </Button>
           </form>
+          <button type="button" onClick={() => navigate('/demo')} className="mt-5 w-full rounded-lg border border-primary-500/40 bg-primary-500/10 px-4 py-3 text-sm font-semibold text-primary-300 transition hover:bg-primary-500/20">
+            Explore the interactive demo
+          </button>
+          <p className="mt-2 text-center text-xs text-gray-400">One click. No account or setup required.</p>
         </div>
       </div>
     </div>

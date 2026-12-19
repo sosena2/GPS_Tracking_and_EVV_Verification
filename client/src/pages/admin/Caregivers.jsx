@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import Table from '../../components/ui/Table'
 import toast from 'react-hot-toast'
+import InlineError from '../../components/ui/InlineError'
 
 const empty = { full_name: '', email: '', phone: '', password: '' }
 
@@ -16,6 +17,7 @@ export default function Caregivers() {
   const [caregivers, setCaregivers] = useState([])
   const [listLoading, setListLoading] = useState(true)
   const [modal, setModal] = useState(false)
+  const [listError, setListError] = useState('')
 
   const asArray = (value) => {
     if (Array.isArray(value)) return value
@@ -34,10 +36,11 @@ export default function Caregivers() {
       setListLoading(true)
       try {
         const { data } = await getCaregivers()
-        console.log('[Caregivers] Loaded:', data)
         setCaregivers(asArray(data))
+        setListError('')
       } catch (error) {
         console.error('[Caregivers] Load error:', error)
+        setListError(error.response?.data?.message || 'Could not load caregivers. Check the API connection and try again.')
         toast.error('Failed to load caregivers')
       } finally {
         setListLoading(false)
@@ -51,10 +54,11 @@ export default function Caregivers() {
     setListLoading(true)
     try {
       const { data } = await getCaregivers()
-      console.log('[Caregivers] Reloaded:', data)
       setCaregivers(asArray(data))
+      setListError('')
     } catch (error) {
       console.error('[Caregivers] Reload error:', error)
+      setListError(error.response?.data?.message || 'Could not reload caregivers. Check the API connection and try again.')
       toast.error('Failed to reload caregivers')
     } finally {
       setListLoading(false)
@@ -161,13 +165,15 @@ export default function Caregivers() {
         </Button>
       </div>
 
-      <Card className="p-0">
+      {listError && <InlineError message={listError} onRetry={() => void loadCaregivers()} />}
+
+      {!listError && <Card className="p-0">
         <div className="px-5 py-4 border-b border-gray-800">
           <h2 className="font-semibold text-white">Existing Caregivers</h2>
           <p className="text-xs text-gray-400 mt-0.5">{caregivers.length} total caregiver{caregivers.length !== 1 ? 's' : ''}</p>
         </div>
         <Table columns={columns} data={caregivers} loading={listLoading} />
-      </Card>
+      </Card>}
 
       <Modal open={modal} onClose={() => { setModal(false); setEditingCaregiver(null); setForm(empty) }} title={editingCaregiver ? 'Edit Caregiver' : 'Create Caregiver'}>
         <form className="space-y-4" onSubmit={handleSubmit}>

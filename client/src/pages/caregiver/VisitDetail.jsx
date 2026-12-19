@@ -8,15 +8,18 @@ import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
 import toast from 'react-hot-toast'
+import useAuth from '../../hooks/useAuth'
 
 export default function VisitDetail() {
   const { id }                    = useParams()
   const navigate                  = useNavigate()
+  const { user }                  = useAuth()
   const [visit,     setVisit]     = useState(null)
   const [loading,   setLoading]   = useState(true)
   const [working,   setWorking]   = useState(false)
   const [gpsStatus, setGpsStatus] = useState(null)
   const [coords,    setCoords]    = useState(null)
+  const [useSampleLocation, setUseSampleLocation] = useState(false)
   const socketRef = useRef(null)
   const watchRef = useRef(null)
 
@@ -78,7 +81,7 @@ export default function VisitDetail() {
   // Real-time GPS: start socket + watch when visit becomes active
   useEffect(() => {
     // only run for active visits
-    if (!visit || visit.status !== 'active') return
+    if (!visit || visit.status !== 'active' || user?.email?.endsWith('@evv.demo')) return
 
     const rawBase = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
     const socketBase = rawBase.replace(/\/api\/?$/, '')
@@ -127,14 +130,21 @@ export default function VisitDetail() {
         socketRef.current = null
       }
     }
-  }, [visit, id])
+  }, [visit, id, user?.email])
 
   const getGPS = () => new Promise((resolve, reject) => {
     setGpsStatus('fetching')
+    if (useSampleLocation && user?.email?.endsWith('@evv.demo') && visit?.client_latitude != null && visit?.client_longitude != null) {
+      const sample = { lat: Number(visit.client_latitude), lng: Number(visit.client_longitude), accuracy: 8, device_info: navigator.userAgent }
+      setCoords(sample)
+      setGpsStatus('ready')
+      resolve(sample)
+      return
+    }
     if (!navigator.geolocation) { reject(new Error('Geolocation not supported')); return }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const c = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }
+        const c = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, device_info: navigator.userAgent }
         setCoords(c)
         setGpsStatus('ready')
         resolve(c)
@@ -180,7 +190,7 @@ export default function VisitDetail() {
 
   const isPending   = !visit.status || visit.status === 'pending'
   const isActive    = visit.status === 'active'
-  const isCompleted = visit.status === 'completed'
+  const isCompleted = ['completed', 'fraud_suspected'].includes(visit.status)
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -210,13 +220,13 @@ export default function VisitDetail() {
           {visit.checkin_time && (
             <div className="flex items-center gap-3 text-sm">
               <CheckCircle size={16} className="text-emerald-400 shrink-0" />
-              <p className="text-gray-300">Checked in at {visit.checkin_time}</p>
+              <p className="text-gray-300">Checked in at {visit.checkin_time}{visit.check_in_distance_m != null && ` · ${Math.round(visit.check_in_distance_m)}m from the client`}</p>
             </div>
           )}
           {visit.checkout_time && (
             <div className="flex items-center gap-3 text-sm">
               <CheckCircle size={16} className="text-blue-400 shrink-0" />
-              <p className="text-gray-300">Checked out at {visit.checkout_time} · {visit.duration_mins} min</p>
+              <p className="text-gray-300">Checked out at {visit.checkout_time} · {visit.duration_mins} min{visit.check_out_distance_m != null && ` · ${Math.round(visit.check_out_distance_m)}m from the client`}</p>
             </div>
           )}
         </div>
@@ -247,10 +257,19 @@ export default function VisitDetail() {
             } />
             <p className="text-sm text-gray-300">
               {gpsStatus === 'fetching' && 'Getting your GPS location...'}
-              {gpsStatus === 'ready'    && `GPS ready · Accuracy: ±${Math.round(coords?.accuracy || 0)}m`}
+              {gpsStatus === 'ready'    && `${useSampleLocation ? 'Sample location ready' : 'GPS ready'} · Accuracy: ±${Math.round(coords?.accuracy || 0)}m`}
               {gpsStatus === 'error'    && 'Could not get GPS. Please enable location access.'}
             </p>
           </div>
+        </Card>
+      )}
+
+      {user?.email?.endsWith('@evv.demo') && isPending && (
+        <Card className="space-y-3">
+          <label className="flex items-start gap-3 text-sm text-gray-200">
+            <input type="checkbox" checked={useSampleLocation} onChange={(event) => setUseSampleLocation(event.target.checked)} className="mt-1 accent-primary-500" />
+            <span><span className="font-medium">Use simulated sample location</span><span className="mt-1 block text-xs leading-5 text-gray-400">For the portfolio walkthrough only. Sends the fictional client’s saved coordinates so you can demonstrate the geofence without sharing your real location.</span></span>
+          </label>
         </Card>
       )}
 

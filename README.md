@@ -1,65 +1,77 @@
-# GPS Tracking & EVV Verification System
+# GPS Tracking & EVV Verification
 
-A full-stack web application for GPS-based caregiver check-in/check-out and Electronic Visit Verification (EVV), built for home-care and field-service compliance use cases. The system verifies caregiver attendance in real time using geofencing, flags irregular activity, and generates audit-ready reports for administrators.
+A portfolio demo for scheduling home-care visits and reviewing electronic visit verification (EVV) events. It includes separate admin and caregiver workspaces, GPS geofence checks, visit alerts, and date-filtered reports.
 
-## Overview
+> **Demo only:** the included accounts and records are fictional. The sample-location option simulates the client's saved coordinates so the check-in flow can be shown without sharing a real device location. This project is not certified for production EVV or handling real patient information.
 
-Home-care and field-service organizations need proof that a scheduled visit actually happened at the right place and time. This system solves that by having caregivers check in/out via GPS from their assigned client location, while the backend validates the location against a geofence, timestamps the event, and flags anything suspicious (fake GPS, early departure, duplicate check-ins) for admin review.
+## Walkthrough
 
-## Features
+1. Sign in as the admin and review the dashboard, clients, caregivers, schedules, alerts, and reports.
+2. Sign in as the caregiver, open the pending walkthrough visit, enable **Use simulated sample location**, then check in and check out.
+3. Return to the admin account to review the resulting visit status and export the visit report as CSV.
 
-- **Role-based auth** — separate login flows and permissions for administrators and caregivers
-- **Client & location management** — admins register clients with authorized GPS service locations
-- **Visit scheduling** — assign caregivers to clients with defined date/time windows
-- **GPS check-in/check-out** — captures latitude, longitude, accuracy, device info, and timestamp; validates against a configurable geofence radius
-- **EVV verification engine** — cross-checks GPS, timing, device, and duration to assign a visit status (Approved / Warning / Rejected / Fraud Alert)
-- **Live monitoring dashboard** — real-time view of active, completed, and missed visits with GPS activity map
-- **Alerts** — automatic notifications for GPS mismatches, missed visits, and early departures
-- **Reporting** — attendance and audit logs, exportable to PDF/Excel by date range
+The seed adds a completed visit and a flagged sample visit as well, so the dashboard and reports have records before you perform the walkthrough.
 
-## Tech Stack
+## Demo accounts
 
-**Frontend:** React, Vite
-**Backend:** Node.js, Express
-**Database:** PostgreSQL
-**Deployment:** Vercel (frontend), Render (backend), Supabase (database)
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@evv.demo` | `DemoAdmin!123` |
+| Caregiver | `caregiver@evv.demo` | `DemoCare!123` |
 
-## How Check-In Verification Works
+The login page can fill either account for you. The accounts are created by the local seed command; they are not intended for a public or production deployment.
 
-1. Caregiver opens their assigned visit and taps **Check In**
-2. Device GPS coordinates, accuracy, and timestamp are captured
-3. Backend calculates the distance between the caregiver's location and the client's registered location
-4. If within the allowed radius (default: 100m), the visit is approved and activated; otherwise it's rejected or flagged
-5. Check-out repeats the process and calculates total visit duration
-6. All events are written to an audit log for later reporting
+## Local setup
 
-## Getting Started
+Prerequisites: Node.js 18 or newer and PostgreSQL 14 or newer.
 
-### Prerequisites
-- Node.js (v18+)
-- PostgreSQL instance (or a Supabase project)
+1. Create an empty local database named `evv_demo` (for example, `createdb -U postgres evv_demo`).
+2. Copy `server/.env.example` to `server/.env`. Set `DB_USER` and `DB_PASSWORD` to your local PostgreSQL credentials. Set `JWT_SECRET` to a long random development secret. `DATABASE_URL` may be used instead of the individual `DB_*` values.
+3. Create the schema and fictional sample records:
 
-### Installation
+   ```bash
+   cd server
+   npm install
+   npm run db:seed
+   npm run dev
+   ```
 
-```bash
-git clone https://github.com/sosena2/GPS_Tracking_and_EVV_Verification.git
-cd GPS_Tracking_and_EVV_Verification
+   The seed command applies `server/db/schema.sql`, creates the two demo users, and inserts the walkthrough records. It requires `ALLOW_DEMO_SEED=true` and refuses to run when `NODE_ENV=production`.
 
-# Backend
-cd server
-npm install
-cp .env.example .env   # add your DB and JWT secrets
-npm run dev
+4. In a second terminal:
 
-# Frontend
-cd ../client
-npm install
-npm run dev
-```
+   ```bash
+   cd client
+   npm install
+   npm run dev
+   ```
 
-### Environment Variables
-DATABASE_URL=
-JWT_SECRET=
-GEOFENCE_RADIUS_METERS=100
+5. Open [http://localhost:3000](http://localhost:3000).
 
+The API listens on port 5000. `CLIENT_ORIGIN` in the server environment controls the allowed browser origins. For hosted PostgreSQL, set `DATABASE_URL` and `DATABASE_SSL=true` when the provider requires TLS.
 
+## Key features
+
+- Role-based admin and caregiver sign-in
+- Client and caregiver management, plus visit scheduling
+- GPS check-in/check-out with configurable geofence radius
+- EVV outcomes, alerts, GPS logs, and audit records
+- Live admin dashboard with active visit map
+- Visit, attendance, and fraud reports with CSV export
+- Responsive caregiver visit flow and sample-location walkthrough
+
+## Portfolio summary
+
+**GPS-Verified Home Care Visits** — Built a full-stack React and Express application for scheduling caregiver visits and reviewing location-aware check-in records. The demo covers role-based access, geofence decisions, alert review, and CSV reporting, with fictional seed data for repeatable walkthroughs.
+
+**Suggested video sequence:** admin dashboard → create or review schedule → caregiver visit → simulated sample check-in/out → admin alert/report export. Label the sample location as simulated while recording.
+
+## Technology
+
+React, Vite, Tailwind CSS, Node.js, Express, PostgreSQL, Socket.IO, Leaflet.
+
+## Project notes
+
+- `server/db/schema.sql` is a starter schema for this demo, not a production migration system.
+- `server/scripts/seedDemo.js` inserts fictional sample data and sets the demo account passwords.
+- For deployment, use separate credentials and a dedicated database, set a strong JWT secret, configure the allowed frontend origin, and remove or replace the demo accounts.

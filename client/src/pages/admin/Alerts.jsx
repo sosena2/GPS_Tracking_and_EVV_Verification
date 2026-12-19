@@ -6,10 +6,12 @@ import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
 import toast from 'react-hot-toast'
+import InlineError from '../../components/ui/InlineError'
 
 export default function Alerts() {
   const [alerts,  setAlerts]  = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   const asArray = (value) => {
     if (Array.isArray(value)) return value
@@ -22,8 +24,10 @@ export default function Alerts() {
     try {
       const { data } = await getAlerts()
       setAlerts(asArray(data))
+      setLoadError('')
     } catch (err) {
       console.error('Failed to load alerts:', err)
+      setLoadError(err.response?.data?.message || 'Could not load alerts. Check the API connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -62,7 +66,9 @@ export default function Alerts() {
         <p className="text-gray-400 text-sm mt-1">{unresolved.length} open alert{unresolved.length !== 1 ? 's' : ''}</p>
       </div>
 
-      <Card>
+      {loadError && <InlineError message={loadError} onRetry={() => { setLoading(true); void load() }} />}
+
+      {!loadError && <Card>
         <h2 className="font-semibold text-white mb-4">Open Alerts</h2>
         {unresolved.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-gray-500">
@@ -89,9 +95,9 @@ export default function Alerts() {
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
 
-      {resolved.length > 0 && (
+      {!loadError && resolved.length > 0 && (
         <Card>
           <h2 className="font-semibold text-white mb-4">Resolved Alerts</h2>
           <div className="space-y-3">

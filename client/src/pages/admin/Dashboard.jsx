@@ -6,6 +6,7 @@ import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
 import L from 'leaflet'
+import InlineError from '../../components/ui/InlineError'
 import 'leaflet/dist/leaflet.css'
 
 delete L.Icon.Default.prototype._getIconUrl
@@ -34,6 +35,7 @@ export default function Dashboard() {
   const [activeVisits, setActiveVisits] = useState([])
   const [alerts, setAlerts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   const toIsoDate = (value) => {
     if (!value) return null
@@ -56,8 +58,10 @@ export default function Dashboard() {
       setAllVisits(asArray(all.data))
       setActiveVisits(asArray(active.data))
       setAlerts(asArray(a.data))
+      setLoadError('')
     } catch (err) {
       console.error('Dashboard fetch error:', err)
+      setLoadError(err.response?.data?.message || 'Could not load dashboard data. Check the API connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -102,6 +106,8 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold text-white">Live Dashboard</h1>
         <p className="text-gray-400 text-sm mt-1">Real-time monitoring of all field activities</p>
       </div>
+
+      {loadError && <InlineError message={loadError} onRetry={() => { setLoading(true); void fetchData() }} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={Users}         label="Active Visits"   value={activeCount}    color="bg-blue-600" />

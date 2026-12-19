@@ -7,6 +7,7 @@ import Modal from '../../components/ui/Modal'
 import Table from '../../components/ui/Table'
 import Badge from '../../components/ui/Badge'
 import toast from 'react-hot-toast'
+import InlineError from '../../components/ui/InlineError'
 
 const empty = { caregiver_id: '', client_id: '', visit_date: '', start_time: '', end_time: '' }
 
@@ -18,6 +19,7 @@ export default function Schedules() {
   const [modal,      setModal]      = useState(false)
   const [form,       setForm]       = useState(empty)
   const [saving,     setSaving]     = useState(false)
+  const [loadError, setLoadError] = useState('')
 
   const asArray = (value, key) => {
     if (Array.isArray(value)) return value
@@ -32,8 +34,10 @@ export default function Schedules() {
       setSchedules(asArray(s.data, 'schedules'))
       setClients(asArray(c.data, 'clients'))
       setCaregivers(asArray(cg.data, 'caregivers'))
+      setLoadError('')
     } catch (err) {
       console.error('Failed to load schedules:', err)
+      setLoadError(err.response?.data?.message || 'Could not load schedules. Check the API connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -50,6 +54,10 @@ export default function Schedules() {
   }, [load])
 
   const handleSave = async () => {
+    if (!form.caregiver_id || !form.client_id || !form.visit_date || !form.start_time || !form.end_time) {
+      toast.error('Complete all fields to create a schedule')
+      return
+    }
     setSaving(true)
     try {
       await createSchedule(form)
@@ -103,9 +111,11 @@ export default function Schedules() {
         <Button onClick={() => setModal(true)} className="w-full sm:w-auto"><Plus size={16} /> New Schedule</Button>
       </div>
 
-      <Card className="p-0">
+      {loadError && <InlineError message={loadError} onRetry={() => { setLoading(true); void load() }} />}
+
+      {!loadError && <Card className="p-0">
         <Table columns={columns} data={schedules} loading={loading} />
-      </Card>
+      </Card>}
 
       <Modal open={modal} onClose={() => setModal(false)} title="Create Schedule">
         <div className="space-y-4">

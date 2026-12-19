@@ -196,7 +196,7 @@ const getAllSchedules = async (req, res) => {
 
     const schedules = result.rows.map(s => ({
       ...s,
-      id: s.visit_id || s.schedule_id,
+      id: s.schedule_id,
       schedule_id: s.schedule_id,
       visit_id: s.visit_id,
       visit_date: new Date(s.scheduled_start).toISOString().split('T')[0],
@@ -223,7 +223,7 @@ const getCaregiverSchedules = async (req, res) => {
 
     // Security check: caregivers can only see their own schedules
     // Admins can see any caregiver's schedules
-    if (req.user.role === 'caregiver' && req.user.userId !== id) {
+    if (req.user.role === 'caregiver' && String(req.user.userId) !== String(id)) {
       return res.status(403).json({ message: 'Access denied' })
     }
 
@@ -254,7 +254,7 @@ const getCaregiverSchedules = async (req, res) => {
 
     const schedules = result.rows.map(s => ({
       ...s,
-      id: s.schedule_id,
+      id: s.visit_id || s.schedule_id,
       visit_date: new Date(s.scheduled_start).toISOString().split('T')[0],
       start_time: new Date(s.scheduled_start).toTimeString().split(' ')[0].slice(0,5),
       end_time: new Date(s.scheduled_end).toTimeString().split(' ')[0].slice(0,5)

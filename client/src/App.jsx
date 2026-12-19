@@ -13,6 +13,7 @@ import Alerts from './pages/admin/Alerts'
 import Reports from './pages/admin/Reports'
 import CaregiverDashboard from './pages/caregiver/CaregiverDashboard'
 import VisitDetail from './pages/caregiver/VisitDetail'
+import DemoExperience from './pages/DemoExperience'
 
 export default function App() {
   const { theme } = useTheme()
@@ -34,6 +35,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/demo" element={<DemoExperience />} />
 
           <Route element={<ProtectedRoute role="admin" />}>
             <Route path="/admin/dashboard" element={<Dashboard />} />

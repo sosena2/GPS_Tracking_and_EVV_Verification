@@ -15,7 +15,19 @@ const jwt = require('jsonwebtoken')
 
 const app = express()
 
-app.use(cors())
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true)
+    return callback(new Error('Origin is not allowed by CORS'))
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Auth-Token']
+}))
 app.use(express.json())
 
 // Routes
@@ -41,7 +53,7 @@ const PORT = process.env.PORT || 5000
 const server = http.createServer(app)
 const { Server } = require('socket.io')
 const io = new Server(server, {
-  cors: { origin: '*', methods: ['GET', 'POST'] }
+  cors: { origin: allowedOrigins, methods: ['GET', 'POST'] }
 })
 
 io.on('connection', (socket) => {
@@ -63,10 +75,23 @@ io.on('connection', (socket) => {
     return
   }
 
-  socket.on('join', ({ visitId }) => {
+  socket.on('join', async ({ visitId } = {}) => {
     if (!visitId) return
-    const room = `visit:${visitId}`
-    socket.join(room)
+    try {
+      const result = await pool.query(
+        'SELECT visit_id, caregiver_id FROM visits WHERE visit_id::text = $1::text OR schedule_id::text = $1::text LIMIT 1',
+        [visitId]
+      )
+      const visit = result.rows[0]
+      if (!visit || (socket.user.role !== 'admin' && String(visit.caregiver_id) !== String(socket.user.userId))) {
+        socket.emit('error', 'Access denied for this visit')
+        return
+      }
+      socket.join(`visit:${visitId}`)
+      socket.join(`visit:${result.rows[0].visit_id}`)
+    } catch (err) {
+      console.error('Socket join error:', err.message)
+    }
   })
 
   socket.on('gps:update', async (payload) => {
@@ -74,19 +99,34 @@ io.on('connection', (socket) => {
       const { visit_id, latitude, longitude, accuracy, device_info } = payload || {}
       if (!visit_id || latitude == null || longitude == null) return
 
+      const parsedLatitude = Number(latitude)
+      const parsedLongitude = Number(longitude)
+      if (!Number.isFinite(parsedLatitude) || parsedLatitude < -90 || parsedLatitude > 90 ||
+          !Number.isFinite(parsedLongitude) || parsedLongitude < -180 || parsedLongitude > 180) return
+
+      const visitResult = await pool.query(
+        `SELECT visit_id FROM visits
+         WHERE (visit_id::text = $1::text OR schedule_id::text = $1::text)
+           AND caregiver_id = $2 AND status IN ('in_progress', 'active')
+         LIMIT 1`,
+        [visit_id, socket.user.userId]
+      )
+      if (!visitResult.rows.length) return
+      const resolvedVisitId = visitResult.rows[0].visit_id
+
       // Persist to gps_logs
       await require('./db').query(
         `INSERT INTO gps_logs (visit_id, user_id, latitude, longitude, accuracy, device_info, captured_at)
          VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
-        [visit_id, socket.user.userId, latitude, longitude, accuracy || null, device_info || null]
+        [resolvedVisitId, socket.user.userId, parsedLatitude, parsedLongitude, accuracy || null, device_info || null]
       )
 
       const room = `visit:${visit_id}`
       const message = {
-        visit_id,
+        visit_id: resolvedVisitId,
         user_id: socket.user.userId,
-        latitude,
-        longitude,
+        latitude: parsedLatitude,
+        longitude: parsedLongitude,
         accuracy: accuracy || null,
         device_info: device_info || null,
         captured_at: new Date().toISOString()

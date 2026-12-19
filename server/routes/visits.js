@@ -11,7 +11,7 @@ router.post('/checkout', verifyToken, checkOut)
 router.post('/:id/checkout', verifyToken, checkOut)
 // Active visits for admin dashboard
 const { getActiveVisits } = require('../controllers/visitController')
-router.get('/active', verifyToken, getActiveVisits)
+router.get('/active', verifyToken, adminOnly, getActiveVisits)
 router.get('/all', verifyToken, adminOnly, getAllVisits)
 router.get('/:id', verifyToken, getVisitById)
 

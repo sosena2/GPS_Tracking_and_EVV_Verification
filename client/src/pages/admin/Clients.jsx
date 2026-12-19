@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import Table from '../../components/ui/Table'
 import toast from 'react-hot-toast'
+import InlineError from '../../components/ui/InlineError'
 
 const empty = { name: '', address: '', phone: '', latitude: '', longitude: '' }
 
@@ -16,6 +17,7 @@ export default function Clients() {
   const [editing, setEditing] = useState(null)
   const [form,    setForm]    = useState(empty)
   const [saving,  setSaving]  = useState(false)
+  const [loadError, setLoadError] = useState('')
 
   const asArray = (value) => {
     if (Array.isArray(value)) return value
@@ -55,8 +57,10 @@ export default function Clients() {
     try {
       const { data } = await getClients()
       setClients(asArray(data).map(normalizeClient))
+      setLoadError('')
     } catch (err) {
       console.error('Failed to load clients:', err)
+      setLoadError(err.response?.data?.message || 'Could not load clients. Check the API connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -70,9 +74,11 @@ export default function Clients() {
         const { data } = await getClients()
         if (active) {
           setClients(asArray(data).map(normalizeClient))
+          setLoadError('')
         }
       } catch (err) {
         console.error('Failed to load clients:', err)
+        if (active) setLoadError(err.response?.data?.message || 'Could not load clients. Check the API connection and try again.')
       } finally {
         if (active) setLoading(false)
       }
@@ -167,9 +173,11 @@ export default function Clients() {
         <Button onClick={openCreate} className="w-full sm:w-auto"><Plus size={16} /> Add Client</Button>
       </div>
 
-      <Card className="p-0">
+      {loadError && <InlineError message={loadError} onRetry={() => { setLoading(true); void load() }} />}
+
+      {!loadError && <Card className="p-0">
         <Table columns={columns} data={clients} loading={loading} />
-      </Card>
+      </Card>}
 
       <Modal open={modal} onClose={() => setModal(false)} title={editing ? 'Edit Client' : 'New Client'}>
         <div className="space-y-4">

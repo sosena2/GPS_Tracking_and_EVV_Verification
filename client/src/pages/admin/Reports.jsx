@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button'
 import Table from '../../components/ui/Table'
 import Badge from '../../components/ui/Badge'
 import toast from 'react-hot-toast'
+import InlineError from '../../components/ui/InlineError'
 
 const reportTypes = [
   { key: 'visits',     label: 'Visit Report'      },
@@ -46,31 +47,40 @@ const columnMap = {
 
 export default function Reports() {
   const [type,      setType]      = useState('visits')
-  const [dateFrom,  setDateFrom]  = useState('')
-  const [dateTo,    setDateTo]    = useState('')
+  const dateInputValue = (date) => date.toISOString().slice(0, 10)
+  const [dateFrom,  setDateFrom]  = useState(() => dateInputValue(new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)))
+  const [dateTo,    setDateTo]    = useState(() => dateInputValue(new Date()))
   const [data,      setData]      = useState([])
   const [loading,   setLoading]   = useState(false)
   const [generated, setGenerated] = useState(false)
+  const [reportError, setReportError] = useState('')
 
   const handleGenerate = async () => {
     if (!dateFrom || !dateTo) { toast.error('Please select a date range'); return }
+    if (dateFrom > dateTo) { toast.error('The start date must be on or before the end date'); return }
     setLoading(true)
+    setReportError('')
     try {
       const { data: res } = await apiMap[type]({ from: dateFrom, to: dateTo })
       setData(res || [])
       setGenerated(true)
     } catch (err) {
-  console.error('Report error:', err)
-  toast.error('Failed to generate report')
-}
+      console.error('Report error:', err)
+      setReportError(err.response?.data?.message || 'Could not generate the report. Check the API connection and try again.')
+    }
     finally { setLoading(false) }
   }
 
   const handleExport = () => {
     if (!data.length) return
-    const headers = columnMap[type].map(c => c.label).join(',')
+    const escapeCsv = (value) => {
+      let text = String(value ?? '')
+      if (/^[=+\-@]/.test(text)) text = `'${text}`
+      return `"${text.replaceAll('"', '""')}"`
+    }
+    const headers = columnMap[type].map(c => escapeCsv(c.label)).join(',')
     const rows    = data.map(row =>
-      columnMap[type].map(c => `"${row[c.key] ?? ''}"`).join(',')
+      columnMap[type].map(c => escapeCsv(row[c.key])).join(',')
     ).join('\n')
     const csv  = `${headers}\n${rows}`
     const blob = new Blob([csv], { type: 'text/csv' })
@@ -89,13 +99,15 @@ export default function Reports() {
         <p className="text-gray-400 text-sm mt-1">Generate and export compliance-ready reports</p>
       </div>
 
+      {reportError && <InlineError message={reportError} onRetry={() => void handleGenerate()} />}
+
       <Card>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1.5">Report Type</label>
             <select
               value={type}
-              onChange={(e) => { setType(e.target.value); setGenerated(false); setData([]) }}
+              onChange={(e) => { setType(e.target.value); setGenerated(false); setReportError(''); setData([]) }}
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               {reportTypes.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
