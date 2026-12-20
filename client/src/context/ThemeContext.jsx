@@ -1,8 +1,7 @@
-import { createContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { ThemeContext } from './themeContextObject'
 
 const THEME_STORAGE_KEY = 'evv-theme'
-
-export const ThemeContext = createContext(null)
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {

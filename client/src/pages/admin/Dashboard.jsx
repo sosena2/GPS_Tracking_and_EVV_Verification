@@ -1,6 +1,10 @@
 import { useEffect, useState, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
-import { Users, CalendarCheck, AlertTriangle, CheckCircle } from 'lucide-react'
+import {
+  Users, CalendarCheck, AlertTriangle, CheckCircle,
+  MapPin, ArrowRight, Clock, ShieldCheck,
+} from 'lucide-react'
 import { getAllVisits, getActiveVisits, getAlerts } from '../../services/api'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
@@ -16,15 +20,18 @@ L.Icon.Default.mergeOptions({
   shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 })
 
-function StatCard({ icon: Icon, label, value, color }) {
+function StatCard({ icon: Icon, label, hint, value, accent }) {
   return (
-    <Card className="flex items-center gap-4">
-      <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${color}`}>
-        <Icon size={22} className="text-white" />
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-white">{value ?? 0}</p>
-        <p className="text-sm text-gray-400">{label}</p>
+    <Card className="group relative overflow-hidden transition-colors hover:border-gray-700">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-gray-400">{label}</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-white">{value ?? 0}</p>
+          {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
+        </div>
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${accent}`}>
+          <Icon size={20} />
+        </div>
       </div>
     </Card>
   )
@@ -91,6 +98,7 @@ export default function Dashboard() {
     const completedDate = toIsoDate(completedAt)
     return v.status === 'completed' && completedDate === todayString
   }).length
+  const todaysVisits    = allVisitList.filter(v => v.visit_date === todayString)
   const alertCount      = alertList.filter(a => !(a.resolved ?? a.is_resolved)).length
   const mapCenter       = activeVisitList[0]?.checkin_lat
     ? [activeVisitList[0].checkin_lat, activeVisitList[0].checkin_lng]
@@ -101,28 +109,84 @@ export default function Dashboard() {
   )
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Live Dashboard</h1>
-        <p className="text-gray-400 text-sm mt-1">Real-time monitoring of all field activities</p>
+    <div className="mx-auto max-w-7xl space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            Live Field Monitoring
+          </div>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-white">Operations Dashboard</h1>
+          <p className="mt-1 text-sm text-gray-400">Real-time GPS verification, active visits, and compliance alerts</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/admin/schedules"
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3.5 py-2 text-xs font-semibold text-gray-200 transition hover:bg-gray-700 hover:text-white"
+          >
+            Manage Schedules
+          </Link>
+          <Link
+            to="/admin/reports"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-primary-500"
+          >
+            Export Reports
+            <ArrowRight size={14} />
+          </Link>
+        </div>
       </div>
 
       {loadError && <InlineError message={loadError} onRetry={() => { setLoading(true); void fetchData() }} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Users}         label="Active Visits"   value={activeCount}    color="bg-blue-600" />
-        <StatCard icon={CheckCircle}   label="Completed Today" value={completedCount} color="bg-emerald-600" />
-        <StatCard icon={AlertTriangle} label="Open Alerts"     value={alertCount}     color="bg-red-600" />
-        <StatCard icon={CalendarCheck} label="Total Visits"    value={allVisitList.length}  color="bg-primary-600" />
+        <StatCard
+          icon={Users}
+          label="Active Visits"
+          hint="Currently checked in"
+          value={activeCount}
+          accent="border-blue-500/30 bg-blue-500/15 text-blue-400"
+        />
+        <StatCard
+          icon={CheckCircle}
+          label="Completed Today"
+          hint="Verified check-outs"
+          value={completedCount}
+          accent="border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
+        />
+        <StatCard
+          icon={AlertTriangle}
+          label="Open Alerts"
+          hint="Requires admin review"
+          value={alertCount}
+          accent="border-red-500/30 bg-red-500/15 text-red-400"
+        />
+        <StatCard
+          icon={CalendarCheck}
+          label="Total Visits"
+          hint="Scheduled & historical"
+          value={allVisitList.length}
+          accent="border-primary-500/30 bg-primary-500/15 text-primary-400"
+        />
       </div>
 
-      <Card className="p-0 overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-800">
-          <h2 className="font-semibold text-white">GPS Activity Map</h2>
-          <p className="text-xs text-gray-400 mt-0.5">Live caregiver locations</p>
+      <Card className="overflow-hidden p-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-500/15 text-primary-400">
+              <MapPin size={16} />
+            </div>
+            <div>
+              <h2 className="font-semibold text-white">GPS Activity Map</h2>
+              <p className="text-xs text-gray-400">Live caregiver check-in locations</p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+            {activeCount} active in field
+          </span>
         </div>
-        <div style={{ height: '400px' }}>
-          <MapContainer center={mapCenter} zoom={12} style={{ height: '100%', width: '100%' }}>
+        <div style={{ height: '380px' }}>
+          <MapContainer center={mapCenter} zoom={13} style={{ height: '100%', width: '100%' }}>
             <TileLayer
               attribution='&copy; OpenStreetMap'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -133,6 +197,7 @@ export default function Dashboard() {
                   <Popup>
                     <strong>{v.caregiver_name}</strong><br />
                     Client: {v.client_name}<br />
+                    {v.client_address && (<>{v.client_address}<br /></>)}
                     Status: {v.status}
                   </Popup>
                 </Marker>
@@ -142,25 +207,70 @@ export default function Dashboard() {
         </div>
       </Card>
 
-      <Card>
-        <h2 className="font-semibold text-white mb-4">Recent Alerts</h2>
-        {alerts.length === 0 ? (
-          <p className="text-gray-500 text-sm">No alerts at this time.</p>
-        ) : (
-          <div className="space-y-3">
-            {alerts.slice(0, 5).map((alert) => (
-              <div key={alert.id} className="flex items-start gap-3 p-3 rounded-lg bg-gray-800">
-                <AlertTriangle size={16} className="text-yellow-400 mt-0.5 shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm text-white">{alert.message}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">{alert.caregiver_name} · {alert.created_at}</p>
-                </div>
-                <Badge status={alert.type || alert.alert_type} />
-              </div>
-            ))}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Clock size={17} className="text-primary-400" />
+              <h2 className="font-semibold text-white">Today&apos;s Visits</h2>
+            </div>
+            <Link to="/admin/schedules" className="text-xs font-medium text-primary-400 hover:text-primary-300">
+              View all →
+            </Link>
           </div>
-        )}
-      </Card>
+          {todaysVisits.length === 0 ? (
+            <p className="py-8 text-center text-sm text-gray-500">No visits scheduled for today.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {todaysVisits.slice(0, 5).map((visit) => (
+                <div
+                  key={visit.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-800 px-3.5 py-3 transition-colors hover:border-gray-700"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-white">{visit.client_name}</p>
+                    <p className="truncate text-xs text-gray-400">
+                      {visit.caregiver_name} · {visit.start_time}–{visit.end_time}
+                    </p>
+                  </div>
+                  <Badge status={visit.status || 'pending'} />
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ShieldCheck size={17} className="text-yellow-400" />
+              <h2 className="font-semibold text-white">Recent Alerts</h2>
+            </div>
+            <Link to="/admin/alerts" className="text-xs font-medium text-primary-400 hover:text-primary-300">
+              Review all →
+            </Link>
+          </div>
+          {alerts.length === 0 ? (
+            <p className="py-8 text-center text-sm text-gray-500">No alerts at this time.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {alerts.slice(0, 5).map((alert) => (
+                <div
+                  key={alert.id}
+                  className="flex items-start gap-3 rounded-xl border border-gray-800 bg-gray-800 p-3 transition-colors hover:border-gray-700"
+                >
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-yellow-400" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-white">{alert.message}</p>
+                    <p className="mt-0.5 text-xs text-gray-400">{alert.caregiver_name} · {alert.created_at}</p>
+                  </div>
+                  <Badge status={alert.type || alert.alert_type} />
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   )
 }

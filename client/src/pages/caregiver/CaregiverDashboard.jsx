@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, Clock, CheckCircle, MapPin } from 'lucide-react'
+import { CalendarDays, Clock, CheckCircle, MapPin, ShieldCheck } from 'lucide-react'
 import { getCaregiverSchedules } from '../../services/api'
 import useAuth from '../../hooks/useAuth'
 import Card from '../../components/ui/Card'
@@ -58,48 +58,61 @@ export default function CaregiverDashboard() {
   const completed = visits.filter(v => v.status === 'completed')
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Good day, {user.name?.split(' ')[0]} 👋</h1>
-        <p className="text-gray-400 text-sm mt-1">Here are your assigned visits</p>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary-500/30 bg-primary-500/10 px-2.5 py-0.5 text-xs font-medium text-primary-300">
+            <ShieldCheck size={13} />
+            EVV Field Portal
+          </div>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-white">Good day, {user.name?.split(' ')[0]}</h1>
+          <p className="mt-1 text-sm text-gray-400">Your assigned home-care visits and GPS check-ins</p>
+        </div>
       </div>
 
       {loadError && <InlineError message={loadError} onRetry={() => { setLoading(true); window.location.reload() }} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[
-          { icon: CalendarDays, label: "Today's Visits", value: today.length,     color: 'bg-blue-600' },
-          { icon: Clock,        label: 'Upcoming',       value: upcoming.length,  color: 'bg-emerald-600' },
-          { icon: CheckCircle,  label: 'Completed',      value: completed.length, color: 'bg-emerald-600' },
-        ].map(({ icon: Icon, label, value, color }) => (
-          <Card key={label} className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color} shrink-0`}>
-              <Icon size={18} className="text-white" />
-            </div>
+          { icon: CalendarDays, label: "Today's Visits", hint: 'Scheduled for today', value: today.length,     accent: 'border-blue-500/30 bg-blue-500/15 text-blue-400' },
+          { icon: Clock,        label: 'Upcoming',       hint: 'Future shifts',       value: upcoming.length,  accent: 'border-amber-500/30 bg-amber-500/15 text-amber-400' },
+          { icon: CheckCircle,  label: 'Completed',      hint: 'EVV verified',        value: completed.length, accent: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400' },
+        ].map(({ icon: Icon, label, hint, value, accent }) => (
+          <Card key={label} className="flex items-start justify-between gap-4 transition-colors hover:border-gray-700">
             <div>
-              <p className="text-xl font-bold text-white">{value}</p>
-              <p className="text-xs text-gray-400">{label}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-gray-400">{label}</p>
+              <p className="mt-2 text-3xl font-bold tracking-tight text-white">{value}</p>
+              <p className="mt-1 text-xs text-gray-500">{hint}</p>
+            </div>
+            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${accent}`}>
+              <Icon size={20} />
             </div>
           </Card>
         ))}
       </div>
 
       <Card>
-        <h2 className="font-semibold text-white mb-4">Today's Schedule</h2>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-semibold text-white">Today&apos;s Schedule</h2>
+          <span className="text-xs text-gray-400">{today.length} visit{today.length !== 1 ? 's' : ''}</span>
+        </div>
         {today.length === 0 ? (
           <p className="text-gray-500 text-sm text-center py-8">No visits scheduled for today.</p>
         ) : (
           <div className="space-y-3">
             {today.map((visit) => (
-              <div key={visit.id} className="flex flex-col gap-4 rounded-xl border border-gray-700 bg-gray-800 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div key={visit.id} className="flex flex-col gap-4 rounded-xl border border-gray-800 bg-gray-800 p-4 transition-colors hover:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-primary-600/20 flex items-center justify-center shrink-0">
-                    <MapPin size={18} className="text-primary-400" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary-500/30 bg-primary-500/15 text-primary-400">
+                    <MapPin size={18} />
                   </div>
                   <div>
-                    <p className="font-medium text-white">{visit.client_name}</p>
+                    <p className="font-semibold text-white">{visit.client_name}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{visit.client_address}</p>
-                    <p className="text-xs text-gray-400">{visit.start_time} — {visit.end_time}</p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs text-gray-400">
+                      <Clock size={12} />
+                      {visit.start_time} — {visit.end_time}
+                    </p>
                   </div>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -121,15 +134,19 @@ export default function CaregiverDashboard() {
 
       {upcoming.length > 0 && (
         <Card>
-          <h2 className="font-semibold text-white mb-4">Upcoming Visits</h2>
-          <div className="space-y-3">
-            {upcoming.slice(0, 5).map((visit) => (
-              <div key={visit.id} className="flex flex-col gap-2 rounded-lg bg-gray-800 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold text-white">Upcoming Visits</h2>
+            <span className="text-xs text-gray-400">{upcoming.length} scheduled</span>
+          </div>
+          <div className="space-y-2.5">
+            {upcoming.map((visit) => (
+              <div key={visit.id} className="flex flex-col gap-2 rounded-xl border border-gray-800 bg-gray-800 p-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-sm font-medium text-white">{visit.client_name}</p>
-                  <p className="text-xs text-gray-400">{visit.visit_date} · {visit.start_time} — {visit.end_time}</p>
+                  <p className="font-medium text-white text-sm">{visit.client_name}</p>
+                  <p className="text-xs text-gray-400">{visit.client_address}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{visit.visit_date} · {visit.start_time} — {visit.end_time}</p>
                 </div>
-                <Badge status="pending" />
+                <Badge status={getDisplayStatus(visit) || 'pending'} />
               </div>
             ))}
           </div>

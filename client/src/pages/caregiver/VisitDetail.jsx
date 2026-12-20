@@ -264,7 +264,7 @@ export default function VisitDetail() {
         </Card>
       )}
 
-      {user?.email?.endsWith('@evv.demo') && isPending && (
+      {user?.email?.endsWith('@evv.demo') && (isPending || isActive) && (
         <Card className="space-y-3">
           <label className="flex items-start gap-3 text-sm text-gray-200">
             <input type="checkbox" checked={useSampleLocation} onChange={(event) => setUseSampleLocation(event.target.checked)} className="mt-1 accent-primary-500" />

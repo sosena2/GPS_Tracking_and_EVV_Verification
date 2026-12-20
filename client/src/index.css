@@ -215,3 +215,12 @@ body[data-theme='dark'] .hover\:bg-gray-800\/50:hover {
 body[data-theme='dark'] .hover\:bg-gray-700:hover {
   background-color: #315249 !important;
 }
+
+body[data-theme='dark'] .bg-primary-600 {
+  background-color: #167a57 !important;
+  color: #ffffff !important;
+}
+
+body[data-theme='dark'] .bg-primary-600:hover {
+  background-color: #116447 !important;
+}

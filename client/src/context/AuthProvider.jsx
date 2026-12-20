@@ -1,17 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { AuthContext } from './AuthContext'
 import { login as loginApi } from '../services/api'
+import { exitDemoSession, startDemoSession } from '../services/demoStore'
 import toast from 'react-hot-toast'
 
 export function AuthProvider({ children }) {
-  const [user, setUser]       = useState(() => {
+  const [user, setUser] = useState(() => {
     const stored = localStorage.getItem('user')
     return stored ? JSON.parse(stored) : null
   })
-  const [loading, setLoading] = useState(false)
 
   const login = async (email, password) => {
     try {
+      exitDemoSession()
       const { data } = await loginApi({ email, password })
       localStorage.setItem('token', data.token)
       localStorage.setItem('user', JSON.stringify(data.user))
@@ -23,14 +24,19 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const enterDemo = (role = 'admin') => {
+    const demoUser = startDemoSession(role)
+    setUser(demoUser)
+    return demoUser
+  }
+
   const logout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
+    exitDemoSession()
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, enterDemo, logout, loading: false }}>
       {children}
     </AuthContext.Provider>
   )
