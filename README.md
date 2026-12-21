@@ -1,60 +1,83 @@
-# GPS Tracking & EVV Verification
+# GPS Tracking & EVV Verification System
 
-A portfolio demo for scheduling home-care visits and reviewing electronic visit verification (EVV) events. It includes separate admin and caregiver workspaces, GPS geofence checks, visit alerts, and date-filtered reports.
+A full-stack Electronic Visit Verification (EVV) and GPS tracking platform for home-care agencies. It provides role-based workspaces for administrators and caregivers to schedule visits, verify check-ins and check-outs against client geofences, monitor active field visits on a live map, manage verification alerts, and export compliance reports.
 
-> **Demo only:** the included accounts and records are fictional. The sample-location option simulates the client's saved coordinates so the check-in flow can be shown without sharing a real device location. This project is not certified for production EVV or handling real patient information.
+## Key Features
 
-## Walkthrough
+- **Role-Based Access Control:** Separate Admin and Caregiver portals secured with JWT authentication.
+- **Client & Caregiver Management:** Manage client service addresses with interactive map pin placement, 100 m geofence configuration, and caregiver profiles.
+- **Visit Scheduling:** Create, assign, and track scheduled home-care visits.
+- **GPS Geofence & EVV Checks:** Validates caregiver proximity to the client address, GPS signal accuracy, server-clock timestamps, device consistency, visit duration, and duplicate check-ins.
+- **Live Operations Dashboard:** Real-time active visit map (Leaflet + Socket.IO), daily visit totals, and open alert summaries.
+- **Alerts & Audit Trail:** Automatic alert generation for failed verification checks with severity levels, evidence details, and resolution tracking.
+- **Compliance Reporting:** Date-filtered visit, attendance, and fraud reports with CSV export.
+- **Interactive Sandbox (`/demo`):** Built-in browser sandbox for previewing admin and caregiver workflows without modifying database records.
 
-1. Open `/demo` (**Explore interactive demo**) to try the admin and caregiver workspaces in the browser with fictional sample data, no database or sign-in required.
-2. Or sign in at `/login` with your local database accounts to review the dashboard, clients, caregivers, schedules, alerts, and reports, and test the caregiver check-in/check-out flow with **Use simulated sample location**.
-3. Export visit, attendance, or fraud reports as CSV from the admin **Reports** page.
+## Tech Stack
 
-## Local setup
+- **Frontend:** React, Vite, Tailwind CSS, React Router, Axios, Leaflet (`react-leaflet`), Socket.IO Client, Lucide Icons
+- **Backend:** Node.js, Express, PostgreSQL (`pg`), Socket.IO, JWT (`jsonwebtoken`), `bcryptjs`, `haversine-distance`
 
-Prerequisites: Node.js 18 or newer and PostgreSQL 14 or newer.
+## Project Structure
 
-1. Create an empty local database named `evv_demo` (for example, `createdb -U postgres evv_demo`).
-2. Copy `server/.env.example` to `server/.env`. Set `DB_USER` and `DB_PASSWORD` to your local PostgreSQL credentials. Set `JWT_SECRET` to a long random development secret. `DATABASE_URL` may be used instead of the individual `DB_*` values.
-3. Create the schema and fictional sample records:
+```text
+GPS_Tracking_and_EVV_Verification/
+├── client/
+│   ├── public/
+│   │   └── images/landing/        # Landing page images
+│   ├── src/
+│   │   ├── assets/                # Static SVG/image assets
+│   │   ├── components/
+│   │   │   ├── layout/            # Navbar, Sidebar, ProtectedRoute
+│   │   │   └── ui/                # Reusable UI components (Modal, Table, Card, Badge, etc.)
+│   │   ├── context/               # AuthContext, ThemeContext
+│   │   ├── hooks/                 # useAuth, useTheme
+│   │   ├── pages/
+│   │   │   ├── admin/             # Dashboard, Clients, Caregivers, Schedules, Alerts, Reports
+│   │   │   ├── caregiver/         # CaregiverDashboard, VisitDetail
+│   │   │   ├── Landing.jsx        # Public landing page
+│   │   │   ├── login.jsx          # Sign-in page
+│   │   │   └── DemoExperience.jsx # Browser sandbox entry
+│   │   ├── services/              # API client & browser sandbox store
+│   │   └── utils/                 # Haversine & helper utilities
+│   └── package.json
+├── server/
+│   ├── controllers/               # Request handlers
+│   ├── db/                        # PostgreSQL pool config & schema.sql
+│   ├── middleware/                # Auth & role middleware
+│   ├── routes/                    # Express API routes (auth, clients, users, schedules, visits, alerts)
+│   ├── scripts/                   # Database seed script (seedDemo.js)
+│   ├── services/                  # EVV verification & geofence logic (evvService.js)
+│   ├── .env.example               # Environment variable template
+│   ├── index.js                   # Express + Socket.IO server entry point
+│   └── package.json
+└── README.md
+```
 
+## Local Setup
+
+**Prerequisites:** Node.js 18+ and PostgreSQL 14+.
+
+1. **Create a PostgreSQL database** (e.g., `createdb -U postgres evv_demo`).
+2. **Configure backend environment:**
+   Copy `server/.env.example` to `server/.env` and set your PostgreSQL credentials (`DATABASE_URL` or `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), `JWT_SECRET`, and `CLIENT_ORIGIN`.
+3. **Apply schema and start the backend:**
+   Run `server/db/schema.sql` against your database (or run `npm run db:seed` with `ALLOW_DEMO_SEED=true` for sample records), then start the API server:
    ```bash
    cd server
    npm install
-   npm run db:seed
    npm run dev
    ```
-
-   The seed command applies `server/db/schema.sql` and inserts fictional walkthrough records. It requires `ALLOW_DEMO_SEED=true` and refuses to run when `NODE_ENV=production`.
-
-4. In a second terminal:
-
+   The API listens on `http://localhost:5000`.
+4. **Start the frontend:**
    ```bash
    cd client
    npm install
    npm run dev
    ```
+   Open `http://localhost:3000`.
 
-5. Open [http://localhost:3000](http://localhost:3000).
+## Deployment Notes
 
-The API listens on port 5000. `CLIENT_ORIGIN` in the server environment controls the allowed browser origins. For hosted PostgreSQL, set `DATABASE_URL` and `DATABASE_SSL=true` when the provider requires TLS.
-
-## Key features
-
-- Role-based admin and caregiver sign-in
-- Client and caregiver management, plus visit scheduling
-- GPS check-in/check-out with configurable geofence radius
-- EVV outcomes, alerts, GPS logs, and audit records
-- Live admin dashboard with active visit map
-- Visit, attendance, and fraud reports with CSV export
-- Responsive caregiver visit flow and sample-location walkthrough
-
-## Technology
-
-React, Vite, Tailwind CSS, Node.js, Express, PostgreSQL, Socket.IO, Leaflet.
-
-## Project notes
-
-- `server/db/schema.sql` is a starter schema for this demo, not a production migration system.
-- `server/scripts/seedDemo.js` inserts fictional sample data for local development.
-- For deployment, use separate credentials and a dedicated database (with `DATABASE_SSL=true` when required, e.g. Supabase), set a strong `JWT_SECRET`, and configure `CLIENT_ORIGIN` and `VITE_API_URL`.
+- **Backend:** Set `DATABASE_URL` (or `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), `DATABASE_SSL=true` for hosted PostgreSQL (e.g. Supabase), a strong `JWT_SECRET`, and `CLIENT_ORIGIN` pointing to your deployed frontend URL.
+- **Frontend:** Set `VITE_API_URL` to your deployed backend API URL (e.g. `https://your-api.onrender.com/api`) before building (`npm run build`).
