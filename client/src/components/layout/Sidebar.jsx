@@ -34,7 +34,7 @@ export default function Sidebar({ role, mobileOpen = false, collapsed = false, o
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-gray-800 bg-gray-900 transition-all duration-200 md:static md:z-auto md:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-[1100] flex w-64 -translate-x-full flex-col border-r border-gray-800 bg-gray-900 transition-all duration-200 md:static md:z-auto md:translate-x-0 ${
         mobileOpen ? 'translate-x-0' : ''
       } ${collapsed ? 'md:w-20' : 'md:w-64'}`}
     >

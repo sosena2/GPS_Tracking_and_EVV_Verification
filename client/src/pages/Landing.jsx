@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CircleCheck, CircleX, MapPinned, Image as ImageIcon } from 'lucide-react'
-import useAuth from '../hooks/useAuth'
 import useTheme from '../hooks/useTheme'
 import ThemeToggle from '../components/ui/ThemeToggle'
 
@@ -22,59 +21,26 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 /* ------------------------------------------------------------------ */
 const PHOTOS = {
   hero: {
-    src: '',
-    alt: "A caregiver checking in on a phone at a client's front door",
+    src: '/images/landing/hero.jpg',
+    alt: 'Hands holding a phone showing the GPS Activity Map with active caregiver locations',
     caption: '',
     ratio: '21 / 9',
+    position: 'center 45%',
     hint: "Wide photo (about 2100x900). A caregiver at a client's door with a phone in hand.",
   },
-  adminDashboard: {
-    src: '',
-    alt: 'Admin dashboard showing active visits on a map with open alerts',
-    caption: 'Live dashboard: active visits on the map, open alerts and daily totals.',
-    ratio: '16 / 10',
-    hint: 'Screenshot of the admin dashboard with the map and a few active visits (demo data only).',
-  },
-  caregiverPhone: {
-    src: '',
-    alt: 'Caregiver check-in screen on a phone showing distance from the client address',
-    caption: 'Caregiver view: one tap to check in, with the distance shown.',
-    ratio: '3 / 4',
-    hint: 'Phone screenshot or phone mockup of the check-in screen.',
-  },
-  alerts: {
-    src: '',
-    alt: 'Alerts page listing flagged visits with severity and resolve buttons',
-    caption: 'Alerts: each flag comes with the evidence, and admins can resolve it.',
-    ratio: '16 / 10',
-    hint: 'Screenshot of the alerts page with a few open and resolved alerts.',
-  },
-  reports: {
-    src: '',
-    alt: 'Reports page with a visit report table and an export button',
-    caption: 'Reports: visits, attendance and fraud, exportable for audits.',
-    ratio: '16 / 10',
-    hint: 'Screenshot of a generated report with the export button visible.',
-  },
-  auditLog: {
-    src: '',
-    alt: 'A single visit record showing check-in and check-out details',
-    caption: 'Every visit keeps its times, coordinates and verification result.',
-    ratio: '16 / 10',
-    hint: 'Screenshot of a visit detail or audit record.',
-  },
   admins: {
-    src: '',
-    alt: 'A care coordinator reviewing visits on a computer',
+    src: '/images/landing/admins.jpg',
+    alt: 'A care coordinator reviewing visits and alerts on a desktop dashboard',
     caption: '',
     ratio: '3 / 2',
     hint: 'Photo of a coordinator at a desk with the dashboard open.',
   },
   caregivers: {
-    src: '',
-    alt: 'A caregiver using a phone during a home visit',
+    src: '/images/landing/caregivers.jpg',
+    alt: "A caregiver checking a client's vitals during a home care visit",
     caption: '',
     ratio: '3 / 2',
+    position: 'center 25%',
     hint: 'Photo of a caregiver using the phone during a visit.',
   },
 }
@@ -184,12 +150,12 @@ function PhotoSlot({ photo, className = '' }) {
           decoding="async"
           onError={() => setFailed(true)}
           className="w-full rounded-2xl border border-[color:var(--line)] bg-[var(--surface)] object-cover"
-          style={{ aspectRatio: photo.ratio }}
+          style={{ aspectRatio: photo.ratio, objectPosition: photo.position ?? 'center' }}
         />
       ) : (
         <div
           className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[color:var(--line)] bg-[var(--surface)] p-6 text-center text-[color:var(--muted)]"
-          style={{ aspectRatio: photo.ratio }}
+          style={{ aspectRatio: photo.ratio, objectPosition: photo.position ?? 'center' }}
         >
           <ImageIcon size={28} aria-hidden="true" />
           <p className="text-[0.85rem] font-semibold">Photo slot</p>
@@ -373,7 +339,7 @@ function CheckInDemo() {
         </g>
       </svg>
 
-      <div className="px-5 pt-[18px] pb-5">
+      <div className="px-4 pt-[18px] pb-5 sm:px-5">
         <div
           className={`flex items-start gap-3 ${
             isGood ? 'text-[color:var(--fern)]' : 'text-[color:var(--flag)]'
@@ -394,18 +360,18 @@ function CheckInDemo() {
           </div>
         </div>
 
-        <dl className="my-[18px] grid grid-cols-3 gap-3 border-y border-[color:var(--line)] py-3.5">
-          <div>
-            <dt className="text-[0.8rem] text-[color:var(--muted)]">Distance</dt>
-            <dd className={`${display} mt-0.5 text-xl tabular-nums`}>{distance} m</dd>
+        <dl className="my-[18px] grid grid-cols-3 gap-2 border-y border-[color:var(--line)] py-3.5 sm:gap-3">
+          <div className="min-w-0">
+            <dt className="text-[0.75rem] text-[color:var(--muted)] sm:text-[0.8rem]">Distance</dt>
+            <dd className={`${display} mt-0.5 text-lg tabular-nums sm:text-xl`}>{distance} m</dd>
           </div>
-          <div>
-            <dt className="text-[0.8rem] text-[color:var(--muted)]">Limit</dt>
-            <dd className={`${display} mt-0.5 text-xl tabular-nums`}>{RADIUS_M} m</dd>
+          <div className="min-w-0">
+            <dt className="text-[0.75rem] text-[color:var(--muted)] sm:text-[0.8rem]">Limit</dt>
+            <dd className={`${display} mt-0.5 text-lg tabular-nums sm:text-xl`}>{RADIUS_M} m</dd>
           </div>
-          <div>
-            <dt className="text-[0.8rem] text-[color:var(--muted)]">GPS error</dt>
-            <dd className={`${display} mt-0.5 text-xl tabular-nums`}>±{accuracy} m</dd>
+          <div className="min-w-0">
+            <dt className="text-[0.75rem] text-[color:var(--muted)] sm:text-[0.8rem]">GPS error</dt>
+            <dd className={`${display} mt-0.5 text-lg tabular-nums sm:text-xl`}>±{accuracy} m</dd>
           </div>
         </dl>
 
@@ -432,22 +398,10 @@ function CheckInDemo() {
 
 export default function Landing() {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const { theme } = useTheme()
 
-  const ctaPath = useMemo(() => {
-    if (!user) return '/demo'
-    return user.role === 'admin' ? '/admin/dashboard' : '/caregiver/dashboard'
-  }, [user])
-
-  const ctaLabel = user ? 'Open my dashboard' : 'Explore interactive demo'
-
-  const showcaseVisible = [
-    PHOTOS.adminDashboard,
-    PHOTOS.caregiverPhone,
-    PHOTOS.alerts,
-    PHOTOS.reports,
-  ].some(showPhoto)
+  const ctaPath = '/demo'
+  const ctaLabel = 'Explore interactive demo'
 
   return (
     <div
@@ -455,49 +409,47 @@ export default function Landing() {
       className="min-h-screen bg-[var(--paper)] font-['DM_Sans',sans-serif] leading-relaxed text-[color:var(--text)]"
       style={palettes[theme] ?? palettes.dark}
     >
-      <div className="mx-auto w-full max-w-[1120px] px-6">
-        <header className="flex items-center justify-between py-5">
+      <div className="mx-auto w-full max-w-[1120px] px-4 sm:px-6">
+        <header className="flex flex-wrap items-center justify-between gap-3 py-4 sm:py-5">
           <div className={`${display} flex items-center gap-2.5 text-[1.05rem] tracking-tight`}>
             <span className="grid size-[34px] place-items-center rounded-[10px] bg-[var(--fern)] text-[color:var(--on-fern)]">
               <MapPinned size={18} />
             </span>
             EVV Tracking
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <ThemeToggle />
-            {!user && (
-              <button
-                type="button"
-                className={`${btn} ${btnGhost}`}
-                onClick={() => navigate('/login')}
-              >
-                Sign in
-              </button>
-            )}
+            <button
+              type="button"
+              className={`${btn} ${btnGhost}`}
+              onClick={() => navigate('/login')}
+            >
+              Sign in
+            </button>
           </div>
         </header>
 
         <main>
-          <section className="grid items-center gap-10 pt-8 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-16 lg:pt-14 lg:pb-24">
+          <section className="grid items-center gap-8 pt-6 pb-12 sm:pt-8 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-16 lg:pt-14 lg:pb-24">
             <div>
               <h1
-                className={`${display} max-w-[13ch] text-[length:clamp(2.4rem,5.2vw,4.2rem)] leading-[1.02] tracking-[-0.025em]`}
+                className={`${display} max-w-[13ch] text-[length:clamp(2.1rem,5.2vw,4.2rem)] leading-[1.04] tracking-[-0.025em]`}
               >
                 Know every home visit really happened.
               </h1>
-              <p className="mt-5 max-w-[46ch] text-lg text-[color:var(--muted)]">
+              <p className="mt-5 max-w-[46ch] text-base text-[color:var(--muted)] sm:text-lg">
                 Caregivers check in from the client's address. The system measures how far away they
                 are, checks the time and the device, and flags visits that don't add up.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
                 <button
                   type="button"
-                  className={`${btn} ${btnPrimary}`}
+                  className={`${btn} ${btnPrimary} w-full sm:w-auto`}
                   onClick={() => navigate(ctaPath)}
                 >
                   {ctaLabel}
                 </button>
-                <a className={`${btn} ${btnGhost}`} href="#checks">
+                <a className={`${btn} ${btnGhost} w-full sm:w-auto`} href="#checks">
                   See what gets checked
                 </a>
               </div>
@@ -513,30 +465,6 @@ export default function Landing() {
           {showPhoto(PHOTOS.hero) && (
             <section className="pb-14 lg:pb-[72px]">
               <PhotoSlot photo={PHOTOS.hero} />
-            </section>
-          )}
-
-          {/* Screenshots: what the product looks like in use */}
-          {showcaseVisible && (
-            <section className="border-t border-[color:var(--line)] py-14 lg:py-[72px]" id="screens">
-              <h2
-                className={`${display} max-w-[20ch] text-[length:clamp(1.7rem,3.2vw,2.4rem)] leading-[1.1] tracking-[-0.02em]`}
-              >
-                See it in use
-              </h2>
-              <p className="mt-3.5 max-w-[56ch] text-[color:var(--muted)]">
-                The admin dashboard, the caregiver's phone screen, and the alerts and reports behind
-                every visit.
-              </p>
-
-              <div className="mt-10 grid items-start gap-6 md:grid-cols-3">
-                <PhotoSlot photo={PHOTOS.adminDashboard} className="md:col-span-2" />
-                <PhotoSlot photo={PHOTOS.caregiverPhone} />
-              </div>
-              <div className="mt-6 grid items-start gap-6 md:grid-cols-2">
-                <PhotoSlot photo={PHOTOS.alerts} />
-                <PhotoSlot photo={PHOTOS.reports} />
-              </div>
             </section>
           )}
 
@@ -590,42 +518,38 @@ export default function Landing() {
                 </p>
               </div>
 
-              <div className="grid gap-6">
-                <div className="rounded-2xl border border-[color:var(--line)] bg-[var(--surface)] p-6">
-                  <p className={`${display} text-[1.05rem]`}>Sample visit record</p>
-                  <ol className="mt-5 border-l-2 border-[color:var(--line)] pl-[22px]">
-                    <li className="relative pb-[22px] before:absolute before:top-1.5 before:-left-[29px] before:size-3 before:rounded-full before:border-2 before:border-[color:var(--fern)] before:bg-[var(--surface)] before:content-['']">
-                      <time className="font-bold tabular-nums" dateTime="09:00">
-                        09:00 to 10:00
-                      </time>
-                      <p className="mt-0.5 text-[0.95rem] text-[color:var(--muted)]">Visit scheduled</p>
-                    </li>
-                    <li className="relative pb-[22px] before:absolute before:top-1.5 before:-left-[29px] before:size-3 before:rounded-full before:border-2 before:border-[color:var(--fern)] before:bg-[var(--surface)] before:content-['']">
-                      <time className="font-bold tabular-nums" dateTime="08:57">
-                        08:57
-                      </time>
-                      <p className="mt-0.5 text-[0.95rem] text-[color:var(--muted)]">
-                        Checked in, 38 m from the address, GPS error ±12 m
-                      </p>
-                    </li>
-                    <li className="relative pb-[22px] before:absolute before:top-1.5 before:-left-[29px] before:size-3 before:rounded-full before:border-2 before:border-[color:var(--fern)] before:bg-[var(--surface)] before:content-['']">
-                      <time className="font-bold tabular-nums" dateTime="10:02">
-                        10:02
-                      </time>
-                      <p className="mt-0.5 text-[0.95rem] text-[color:var(--muted)]">
-                        Checked out after 65 minutes, same device
-                      </p>
-                    </li>
-                    <li className="relative before:absolute before:top-1.5 before:-left-[29px] before:size-3 before:rounded-full before:border-2 before:border-[color:var(--fern)] before:bg-[var(--surface)] before:content-['']">
-                      <span className="inline-block rounded-full bg-[var(--fence)] px-3 py-0.5 text-[0.9rem] font-bold text-[color:var(--fern)]">
-                        Approved
-                      </span>
-                      <p className="mt-0.5 text-[0.95rem] text-[color:var(--muted)]">No alerts raised</p>
-                    </li>
-                  </ol>
-                </div>
-
-                <PhotoSlot photo={PHOTOS.auditLog} />
+              <div className="rounded-2xl border border-[color:var(--line)] bg-[var(--surface)] p-6">
+                <p className={`${display} text-[1.05rem]`}>Sample visit record</p>
+                <ol className="mt-5 border-l-2 border-[color:var(--line)] pl-[22px]">
+                  <li className="relative pb-[22px] before:absolute before:top-1.5 before:-left-[29px] before:size-3 before:rounded-full before:border-2 before:border-[color:var(--fern)] before:bg-[var(--surface)] before:content-['']">
+                    <time className="font-bold tabular-nums" dateTime="09:00">
+                      09:00 to 10:00
+                    </time>
+                    <p className="mt-0.5 text-[0.95rem] text-[color:var(--muted)]">Visit scheduled</p>
+                  </li>
+                  <li className="relative pb-[22px] before:absolute before:top-1.5 before:-left-[29px] before:size-3 before:rounded-full before:border-2 before:border-[color:var(--fern)] before:bg-[var(--surface)] before:content-['']">
+                    <time className="font-bold tabular-nums" dateTime="08:57">
+                      08:57
+                    </time>
+                    <p className="mt-0.5 text-[0.95rem] text-[color:var(--muted)]">
+                      Checked in, 38 m from the address, GPS error ±12 m
+                    </p>
+                  </li>
+                  <li className="relative pb-[22px] before:absolute before:top-1.5 before:-left-[29px] before:size-3 before:rounded-full before:border-2 before:border-[color:var(--fern)] before:bg-[var(--surface)] before:content-['']">
+                    <time className="font-bold tabular-nums" dateTime="10:02">
+                      10:02
+                    </time>
+                    <p className="mt-0.5 text-[0.95rem] text-[color:var(--muted)]">
+                      Checked out after 65 minutes, same device
+                    </p>
+                  </li>
+                  <li className="relative before:absolute before:top-1.5 before:-left-[29px] before:size-3 before:rounded-full before:border-2 before:border-[color:var(--fern)] before:bg-[var(--surface)] before:content-['']">
+                    <span className="inline-block rounded-full bg-[var(--fence)] px-3 py-0.5 text-[0.9rem] font-bold text-[color:var(--fern)]">
+                      Approved
+                    </span>
+                    <p className="mt-0.5 text-[0.95rem] text-[color:var(--muted)]">No alerts raised</p>
+                  </li>
+                </ol>
               </div>
             </div>
           </section>
@@ -682,7 +606,6 @@ export default function Landing() {
               <h2 className={`${display} text-[0.95rem]`}>Explore</h2>
               <ul className="mt-3 space-y-2 text-[0.9rem] text-[color:var(--muted)]">
                 <li><a className="transition-colors hover:text-[color:var(--fern)]" href="#checks">Verification checks</a></li>
-                {showcaseVisible && <li><a className="transition-colors hover:text-[color:var(--fern)]" href="#screens">Product screens</a></li>}
                 <li><a className="transition-colors hover:text-[color:var(--fern)]" href="#top">Back to top</a></li>
               </ul>
             </nav>

@@ -51,7 +51,7 @@ export default function ProtectedRoute({ role }) {
   }
 
   return (
-    <div className="relative flex h-screen bg-gray-950 overflow-hidden">
+    <div className="relative flex h-[100dvh] bg-gray-950 overflow-hidden">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {inDemo && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 bg-gray-900 px-4 py-2 text-xs text-gray-200">
@@ -104,7 +104,7 @@ export default function ProtectedRoute({ role }) {
             <button
               type="button"
               aria-label="Close navigation"
-              className="fixed inset-0 z-30 bg-black/60 md:hidden"
+              className="fixed inset-0 z-[1050] bg-black/60 md:hidden"
               onClick={closeSidebar}
             />
           )}

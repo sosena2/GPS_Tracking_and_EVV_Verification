@@ -331,7 +331,7 @@ export default function Clients() {
               </button>
             </div>
 
-            <div className="h-52 overflow-hidden rounded-xl border border-gray-700">
+            <div className="relative z-0 h-52 overflow-hidden rounded-xl border border-gray-700">
               <MapContainer center={[parsedLat, parsedLng]} zoom={14} style={{ height: '100%', width: '100%' }}>
                 <TileLayer
                   attribution='&copy; OpenStreetMap'
@@ -347,7 +347,7 @@ export default function Clients() {
               </MapContainer>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-gray-400 mb-1">Latitude</label>
                 <input

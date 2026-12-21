@@ -6,20 +6,9 @@ A portfolio demo for scheduling home-care visits and reviewing electronic visit 
 
 ## Walkthrough
 
-1. Sign in as the admin and review the dashboard, clients, caregivers, schedules, alerts, and reports.
-2. Sign in as the caregiver, open the pending walkthrough visit, enable **Use simulated sample location**, then check in and check out.
-3. Return to the admin account to review the resulting visit status and export the visit report as CSV.
-
-The seed adds a completed visit and a flagged sample visit as well, so the dashboard and reports have records before you perform the walkthrough.
-
-## Demo accounts
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@evv.demo` | `DemoAdmin!123` |
-| Caregiver | `caregiver@evv.demo` | `DemoCare!123` |
-
-The login page can fill either account for you. The accounts are created by the local seed command; they are not intended for a public or production deployment.
+1. Open `/demo` (**Explore interactive demo**) to try the admin and caregiver workspaces in the browser with fictional sample data, no database or sign-in required.
+2. Or sign in at `/login` with your local database accounts to review the dashboard, clients, caregivers, schedules, alerts, and reports, and test the caregiver check-in/check-out flow with **Use simulated sample location**.
+3. Export visit, attendance, or fraud reports as CSV from the admin **Reports** page.
 
 ## Local setup
 
@@ -36,7 +25,7 @@ Prerequisites: Node.js 18 or newer and PostgreSQL 14 or newer.
    npm run dev
    ```
 
-   The seed command applies `server/db/schema.sql`, creates the two demo users, and inserts the walkthrough records. It requires `ALLOW_DEMO_SEED=true` and refuses to run when `NODE_ENV=production`.
+   The seed command applies `server/db/schema.sql` and inserts fictional walkthrough records. It requires `ALLOW_DEMO_SEED=true` and refuses to run when `NODE_ENV=production`.
 
 4. In a second terminal:
 
@@ -60,12 +49,6 @@ The API listens on port 5000. `CLIENT_ORIGIN` in the server environment controls
 - Visit, attendance, and fraud reports with CSV export
 - Responsive caregiver visit flow and sample-location walkthrough
 
-## Portfolio summary
-
-**GPS-Verified Home Care Visits** — Built a full-stack React and Express application for scheduling caregiver visits and reviewing location-aware check-in records. The demo covers role-based access, geofence decisions, alert review, and CSV reporting, with fictional seed data for repeatable walkthroughs.
-
-**Suggested video sequence:** admin dashboard → create or review schedule → caregiver visit → simulated sample check-in/out → admin alert/report export. Label the sample location as simulated while recording.
-
 ## Technology
 
 React, Vite, Tailwind CSS, Node.js, Express, PostgreSQL, Socket.IO, Leaflet.
@@ -73,5 +56,5 @@ React, Vite, Tailwind CSS, Node.js, Express, PostgreSQL, Socket.IO, Leaflet.
 ## Project notes
 
 - `server/db/schema.sql` is a starter schema for this demo, not a production migration system.
-- `server/scripts/seedDemo.js` inserts fictional sample data and sets the demo account passwords.
-- For deployment, use separate credentials and a dedicated database, set a strong JWT secret, configure the allowed frontend origin, and remove or replace the demo accounts.
+- `server/scripts/seedDemo.js` inserts fictional sample data for local development.
+- For deployment, use separate credentials and a dedicated database (with `DATABASE_SSL=true` when required, e.g. Supabase), set a strong `JWT_SECRET`, and configure `CLIENT_ORIGIN` and `VITE_API_URL`.

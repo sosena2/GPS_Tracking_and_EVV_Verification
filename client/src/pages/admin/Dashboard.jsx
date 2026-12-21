@@ -185,7 +185,7 @@ export default function Dashboard() {
             {activeCount} active in field
           </span>
         </div>
-        <div style={{ height: '380px' }}>
+        <div className="relative z-0 h-[260px] sm:h-[340px] lg:h-[380px]">
           <MapContainer center={mapCenter} zoom={13} style={{ height: '100%', width: '100%' }}>
             <TileLayer
               attribution='&copy; OpenStreetMap'
@@ -257,7 +257,7 @@ export default function Dashboard() {
               {alerts.slice(0, 5).map((alert) => (
                 <div
                   key={alert.id}
-                  className="flex items-start gap-3 rounded-xl border border-gray-800 bg-gray-800 p-3 transition-colors hover:border-gray-700"
+                  className="flex flex-wrap items-start gap-3 rounded-xl border border-gray-800 bg-gray-800 p-3 transition-colors hover:border-gray-700 sm:flex-nowrap"
                 >
                   <AlertTriangle size={16} className="mt-0.5 shrink-0 text-yellow-400" />
                   <div className="min-w-0 flex-1">

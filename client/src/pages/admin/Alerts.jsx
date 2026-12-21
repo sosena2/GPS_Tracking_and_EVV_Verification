@@ -81,14 +81,14 @@ export default function Alerts() {
               <div key={alert.id} className="flex flex-col gap-4 rounded-xl border border-gray-700 bg-gray-800 p-4 sm:flex-row sm:items-start">
                 <AlertTriangle size={18} className="text-yellow-400 mt-0.5 shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <Badge status={alert.type || alert.alert_type} />
                     <span className="text-xs text-gray-400">{alert.created_at}</span>
                   </div>
                   <p className="text-sm text-white">{alert.message}</p>
                   <p className="text-xs text-gray-400 mt-1">Caregiver: {alert.caregiver_name}</p>
                 </div>
-                <Button variant="outline" onClick={() => handleResolve(alert.id)} className="text-xs shrink-0 sm:self-center">
+                <Button variant="outline" onClick={() => handleResolve(alert.id)} className="w-full text-xs shrink-0 sm:w-auto sm:self-center">
                   Resolve
                 </Button>
               </div>
@@ -105,7 +105,7 @@ export default function Alerts() {
               <div key={alert.id} className="flex flex-col gap-4 rounded-xl bg-gray-800/50 p-4 opacity-60 sm:flex-row sm:items-start">
                 <CheckCircle size={18} className="text-emerald-400 mt-0.5 shrink-0" />
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <Badge status={alert.type || alert.alert_type} />
                     <span className="text-xs text-gray-400">{alert.created_at}</span>
                   </div>
